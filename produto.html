@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Produto — MVZ Store</title>
+  <link rel="stylesheet" href="estilo.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pouchdb@8.0.1/dist/pouchdb.min.js"></script>
+  <script src="banco.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="logo">MVZ Store</a>
+    <div class="header-acoes" id="header-acoes"></div>
+  </div>
+</header>
+
+<div class="container" style="margin-top: 1.25rem;">
+  <a href="index.html" style="font-size:0.875rem;color:#94a3b8;">← Voltar</a>
+  <div id="conteudo-produto" style="margin-top: 1.25rem;"></div>
+</div>
+
+<script>
+  function montarCabecalho() {
+    var sessao = obterSessao();
+    var area = document.getElementById('header-acoes');
+    if (sessao) {
+      area.innerHTML =
+        '<span style="font-size:0.85rem;color:#94a3b8;">Olá, <strong style="color:#f1f5f9;">' + sessao.nome.split(' ')[0] + '</strong></span>' +
+        (sessao.tipo === 'admin' ? '<a href="admin.html" class="btn btn-cinza btn-pequeno">Admin</a>' : '') +
+        '<button class="btn btn-cinza btn-pequeno" onclick="sair()">Sair</button>';
+    } else {
+      area.innerHTML = '<a href="login.html" class="btn btn-azul btn-pequeno">Entrar</a>';
+    }
+  }
+
+  function sair() { encerrarSessao(); window.location.href = 'login.html'; }
+
+  function mostrarProduto(produto) {
+    document.title = produto.nome + ' — MVZ Store';
+
+    var preco = Number(produto.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    var imagem = produto.imagemUrl
+      ? '<img src="' + produto.imagemUrl + '" alt="' + produto.nome + '" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.textContent=\'💻\'">'
+      : '<span style="font-size:5rem;">💻</span>';
+
+    document.getElementById('conteudo-produto').innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start;">' +
+        '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+          imagem +
+        '</div>' +
+        '<div>' +
+          '<h1 style="font-size:1.6rem;font-weight:700;margin-bottom:0.875rem;color:#1a1a1a;">' + produto.nome + '</h1>' +
+          '<div style="font-size:2rem;font-weight:700;color:#0ea5e9;margin-bottom:1rem;">' + preco + '</div>' +
+          '<p style="color:#94a3b8;line-height:1.7;margin-bottom:1.75rem;">' + produto.descricao + '</p>' +
+          '<div style="display:flex;gap:0.75rem;">' +
+            '<button class="btn btn-azul" onclick="alert(\'Produto adicionado ao carrinho!\')">Adicionar ao Carrinho</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  async function inicializar() {
+    montarCabecalho();
+
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('id');
+
+    if (!id) { window.location.href = 'index.html'; return; }
+
+    try {
+      var produto = await buscarProdutoPorId(id);
+      mostrarProduto(produto);
+    } catch (e) {
+      document.getElementById('conteudo-produto').innerHTML =
+        '<div class="vazio"><div class="icone">😕</div><p>Produto não encontrado.</p></div>';
+    }
+  }
+
+  inicializar();
+</script>
+
+</body>
+</html>

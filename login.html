@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — MVZ Store</title>
+  <link rel="stylesheet" href="estilo.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pouchdb@8.0.1/dist/pouchdb.min.js"></script>
+  <script src="banco.js"></script>
+</head>
+<body>
+
+<div class="pagina-login">
+  <div class="caixa-login">
+    <div class="login-logo">MVZ Store</div>
+
+    <div id="mensagem" class="mensagem erro"></div>
+
+    <div class="form-grupo">
+      <label>E-mail</label>
+      <input type="email" id="email" placeholder="Digite seu email" />
+    </div>
+
+    <div class="form-grupo">
+      <label>Senha</label>
+      <input type="password" id="senha" placeholder="Digite sua senha" />
+    </div>
+
+    <button class="btn btn-azul" onclick="tentarLogin()">Entrar</button>
+  </div>
+</div>
+
+<script>
+  if (verificaLogado()) window.location.href = 'index.html';
+
+  async function tentarLogin() {
+    var email = document.getElementById('email').value;
+    var senha = document.getElementById('senha').value;
+    var msg   = document.getElementById('mensagem');
+
+    if (!email || !senha) {
+      msg.textContent = 'Preencha o e-mail e a senha.';
+      msg.classList.add('visivel');
+      return;
+    }
+
+    var usuario = await fazerLogin(email, senha);
+
+    if (!usuario) {
+      msg.textContent = 'E-mail ou senha incorretos.';
+      msg.classList.add('visivel');
+    } else {
+      salvarSessao(usuario);
+      window.location.href = usuario.tipo === 'admin' ? 'admin.html' : 'index.html';
+    }
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') tentarLogin();
+  });
+</script>
+
+</body>
+</html>

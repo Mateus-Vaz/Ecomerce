@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MVZ Store</title>
+  <link rel="stylesheet" href="estilo.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pouchdb@8.0.1/dist/pouchdb.min.js"></script>
+  <script src="banco.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="logo">MVZ Store</a>
+    <div class="header-acoes" id="header-acoes"></div>
+  </div>
+  <nav class="nav-categorias">
+    <div class="nav-inner">
+      <button class="nav-btn ativo" onclick="filtrar(null, this)">Todos</button>
+      <button class="nav-btn" onclick="filtrar('Notebooks', this)">Notebooks</button>
+      <button class="nav-btn" onclick="filtrar('Smartphones', this)">Smartphones</button>
+      <button class="nav-btn" onclick="filtrar('Tablets', this)">Tablets</button>
+      <button class="nav-btn" onclick="filtrar('Computadores', this)">Computadores</button>
+    </div>
+  </nav>
+</header>
+
+<div class="container">
+
+  <div id="secao-destaque" style="margin-bottom: 2.5rem;">
+    <div class="titulo-secao">Destaques</div>
+    <div class="grade-produtos" id="grade-destaque"></div>
+  </div>
+
+  <div>
+    <div class="titulo-secao" id="titulo-grade">Todos os Produtos</div>
+    <div class="grade-produtos" id="grade-produtos"></div>
+  </div>
+
+</div>
+
+<script>
+  var todosProdutos = [];
+
+  function montarCabecalho() {
+    var sessao = obterSessao();
+    var area = document.getElementById('header-acoes');
+    if (sessao) {
+      area.innerHTML =
+        '<span style="font-size:0.85rem;color:#9a9a9a;">Olá, <strong style="color:#fff;">' + sessao.nome.split(' ')[0] + '</strong></span>' +
+        (sessao.tipo === 'admin' ? '<a href="admin.html" class="btn btn-cinza btn-pequeno">Admin</a>' : '') +
+        '<button class="btn btn-cinza btn-pequeno" onclick="sair()">Sair</button>';
+    } else {
+      area.innerHTML = '<a href="login.html" class="btn btn-azul btn-pequeno">Entrar</a>';
+    }
+  }
+
+  function sair() {
+    encerrarSessao();
+    window.location.href = 'login.html';
+  }
+
+  function criarCardHTML(produto) {
+    var preco = Number(produto.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    var imagem = produto.imagemUrl
+      ? '<img src="' + produto.imagemUrl + '" alt="' + produto.nome + '" onerror="this.parentElement.textContent=\'💻\'">'
+      : '💻';
+
+    return '<div class="card-produto" onclick="window.location.href=\'produto.html?id=' + produto._id + '\'">' +
+             '<div class="card-imagem">' + imagem + '</div>' +
+             '<div class="card-info">' +
+               '<div class="card-categoria">' + (produto.categoria || '') + '</div>' +
+               '<div class="card-nome">' + produto.nome + '</div>' +
+               '<div class="card-preco">' + preco + '</div>' +
+             '</div>' +
+           '</div>';
+  }
+
+  function mostrarDestaque(produtos) {
+    var destaque = [...produtos].sort(function() { return Math.random() - 0.5; }).slice(0, 4);
+    document.getElementById('grade-destaque').innerHTML = destaque.map(criarCardHTML).join('');
+  }
+
+  function mostrarProdutos(produtos) {
+    var grade = document.getElementById('grade-produtos');
+    if (produtos.length === 0) {
+      grade.innerHTML = '<div class="vazio"><div class="icone">📦</div><p>Nenhum produto encontrado.</p></div>';
+      return;
+    }
+    grade.innerHTML = produtos.map(criarCardHTML).join('');
+  }
+
+  function filtrar(categoria, botao) {
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('ativo'); });
+    botao.classList.add('ativo');
+
+    var titulo = document.getElementById('titulo-grade');
+    var secaoDestaque = document.getElementById('secao-destaque');
+
+    if (categoria === null) {
+      titulo.textContent = 'Todos os Produtos';
+      secaoDestaque.style.display = 'block';
+      mostrarProdutos(todosProdutos);
+    } else {
+      titulo.textContent = categoria;
+      secaoDestaque.style.display = 'none';
+      var filtrados = todosProdutos.filter(function(p) { return p.categoria === categoria; });
+      mostrarProdutos(filtrados);
+    }
+  }
+
+  async function inicializar() {
+    montarCabecalho();
+    todosProdutos = await buscarTodosProdutos();
+    mostrarDestaque(todosProdutos);
+    mostrarProdutos(todosProdutos);
+  }
+
+  inicializar();
+</script>
+
+</body>
+</html>
